@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Track builds, Gradle Sync, Git pushes, commit checks, and indexing in the Android Studio status bar with Build Progress.">
+  <meta name="description" content="Track builds, Gradle Sync, Git pushes, commit checks, and indexing in the Android Studio status bar with Studio Build Progress.">
   <meta name="theme-color" content="#10131b">
   <link rel="canonical" href="https://evgenysobko.github.io/BuildProgress/">
-  <title>Build Progress for Android Studio</title>
+  <title>Studio Build Progress for Android Studio</title>
   <style>
     :root {
       color-scheme: dark;
@@ -72,7 +72,7 @@
 
     .hero {
       display: grid;
-      grid-template-columns: 1.15fr 1fr;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
       align-items: center;
       gap: clamp(2rem, 6vw, 5.5rem);
       padding-block: clamp(3rem, 8vw, 7rem);
@@ -99,31 +99,24 @@
     .compat { margin-top: .8rem; color: var(--muted); }
     .compat code { color: inherit; }
 
-    .preview {
+    .screenshots {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.25rem;
       min-width: 0;
-      padding: clamp(1rem, 3vw, 2rem);
-      border: 1px solid var(--line);
-      border-radius: 1.25rem;
-      background:
-        radial-gradient(ellipse at top right, #262d46 0, transparent 66%),
-        repeating-linear-gradient(0deg, transparent 0 23px, #30394c 24px, transparent 25px),
-        repeating-linear-gradient(90deg, transparent 0 23px, #30394c 24px, transparent 25px),
-        #1b2130;
     }
-    .status {
-      padding: clamp(.9rem, 2.5vw, 1.35rem);
-      border: 1px solid #465166;
+    .screenshots a {
+      display: block;
+      width: fit-content;
+      max-width: 100%;
+      border: 1px solid var(--line);
       border-radius: .8rem;
-      background: #161b26;
+      background: var(--surface);
       box-shadow: 0 .7rem 1.6rem #0c101a90;
     }
-    .status-head { display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
-    .status-name { font-weight: 700; }
-    .status-number { color: var(--accent); font: clamp(1.6rem, 4vw, 2.5rem)/1 var(--mono); }
-    .track { height: .5rem; margin: .8rem 0 1rem; border-radius: 1rem; background: #3b4657; }
-    .track::before { content: ""; display: block; width: 56%; height: 100%; border-radius: inherit; background: var(--accent); }
-    .status-details { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem .8rem; color: var(--muted); font: .82rem/1.5 var(--mono); }
-    figcaption { margin-top: .8rem; color: var(--text); }
+    .screenshots a:hover { border-color: var(--accent); }
+    .screenshots img { display: block; max-width: 100%; height: auto; border-radius: inherit; }
+    figcaption { margin-top: .55rem; color: var(--muted); }
 
     .section { padding-block: clamp(2.2rem, 5vw, 3.8rem); border-top: 1px solid var(--line); }
     h2 { margin-bottom: 1.2rem; font-size: clamp(1.7rem, 3.5vw, 2.35rem); line-height: 1.18; letter-spacing: -.035em; }
@@ -141,7 +134,7 @@
     }
     @media (max-width: 48rem) {
       .hero { grid-template-columns: minmax(0, 1fr); }
-      .preview { max-width: 34rem; }
+      .screenshots { max-width: 34rem; }
     }
     @media (max-width: 29rem) {
       .container { width: min(100% - 1.75rem, 70rem); }
@@ -153,7 +146,7 @@
   <a class="skip" href="#main">Skip to content</a>
   <header>
     <div class="container header">
-      <span class="wordmark"><span class="mark" aria-hidden="true"></span> Build Progress</span>
+      <span class="wordmark"><span class="mark" aria-hidden="true"></span> Studio Build Progress</span>
       <nav aria-label="Main navigation">
         <a href="#install">Installation</a>
         <a href="https://github.com/EvgenySobko/BuildProgress">GitHub</a>
@@ -165,28 +158,28 @@
     <section class="hero" aria-labelledby="title">
       <div>
         <p class="eyebrow">Android Studio plugin</p>
-        <h1 id="title">Build Progress</h1>
+        <h1 id="title">Studio Build Progress</h1>
         <p class="lead">Follow builds, Gradle Sync, and Git operations in the status bar. See the current phase and how much work remains when Studio, Gradle, or Git reports progress.</p>
         <div class="actions">
-          <a class="download" href="https://github.com/EvgenySobko/BuildProgress/releases/download/v0.3.1/BuildProgress-0.3.1.zip"><span aria-hidden="true">↓</span> Download ZIP</a>
-          <a class="release" href="https://github.com/EvgenySobko/BuildProgress/releases/tag/v0.3.1">Release v0.3.1</a>
+          <a class="download" href="https://github.com/EvgenySobko/BuildProgress/releases/download/v0.3.2/StudioBuildProgress-0.3.2.zip"><span aria-hidden="true">↓</span> Download ZIP</a>
+          <a class="release" href="https://github.com/EvgenySobko/BuildProgress/releases/tag/v0.3.2">Release v0.3.2</a>
         </div>
         <p class="compat">For Android Studio <code>262.*</code></p>
       </div>
-      <figure class="preview">
-        <div class="status">
-          <div class="status-head">
-            <span class="status-name">Gradle Sync</span>
-            <span class="status-number">56%</span>
-          </div>
-          <div class="track" aria-hidden="true"></div>
-          <div class="status-details">
-            <span>2.36 of 4.20 MB</span>
-            <span>1.84 MB remaining</span>
-          </div>
-        </div>
-        <figcaption>Example of the status indicator during a dependency download</figcaption>
-      </figure>
+      <div class="screenshots">
+        <figure>
+          <a href="images/gradle-sync.png">
+            <img src="images/gradle-sync.png" width="630" height="36" alt="Gradle Sync at 64% with 2.69 MB downloaded and 1.51 MB remaining">
+          </a>
+          <figcaption>Dependency downloads during Gradle Sync</figcaption>
+        </figure>
+        <figure>
+          <a href="images/gradle-build.png">
+            <img src="images/gradle-build.png" width="307" height="36" alt="Gradle build with 9 of 24 tasks completed and about 37% progress">
+          </a>
+          <figcaption>Task progress during a Gradle build</figcaption>
+        </figure>
+      </div>
     </section>
 
     <section class="section" aria-labelledby="features-title">
@@ -215,17 +208,17 @@
       <div class="install">
         <h2 id="install-title">How to install</h2>
         <ol>
-          <li>Download <code>BuildProgress-0.3.1.zip</code>.</li>
+          <li>Download <code>StudioBuildProgress-0.3.2.zip</code>.</li>
           <li>In Android Studio, open <strong>Settings → Plugins</strong>. Choose <strong>Install Plugin from Disk</strong> from the gear menu and select the ZIP file without extracting it.</li>
           <li>Restart Android Studio if prompted.</li>
         </ol>
-        <p>Version 0.3.1 supports Android Studio builds in the <code>262.*</code> branch. The IDE build number starts with <code>AI-262</code>.</p>
+        <p>Version 0.3.2 supports Android Studio builds in the <code>262.*</code> branch. The IDE build number starts with <code>AI-262</code>.</p>
       </div>
     </section>
 
   </main>
   <footer class="container">
-    <span>Build Progress</span>
+    <span>Studio Build Progress</span>
     <a href="https://github.com/EvgenySobko/BuildProgress/releases">All releases on GitHub</a>
   </footer>
 </body>

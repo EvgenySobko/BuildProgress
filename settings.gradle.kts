@@ -1,1 +1,1 @@
-rootProject.name = "BuildProgress"
+rootProject.name = "StudioBuildProgress"

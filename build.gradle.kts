@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "dev.buildprogress"
-version = "0.3.1"
+version = "0.3.2"
 
 val studioPath = providers.gradleProperty("studioPath").orElse("/Applications/Android Studio.app")
 
@@ -38,7 +38,7 @@ tasks.withType<JavaCompile>().configureEach {
 intellijPlatform {
     pluginConfiguration {
         id = "dev.buildprogress"
-        name = "Build Progress"
+        name = "Studio Build Progress"
         version = project.version.toString()
         ideaVersion {
             sinceBuild = "262"

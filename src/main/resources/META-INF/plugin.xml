@@ -1,6 +1,6 @@
 <idea-plugin>
     <id>dev.buildprogress</id>
-    <name>Build Progress</name>
+    <name>Studio Build Progress</name>
     <vendor>BuildProgress</vendor>
     <description><![CDATA[
         Shows Gradle builds and sync, Git Push and Detekt, commit analysis, and indexing in one status bar indicator.

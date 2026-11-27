@@ -1,14 +1,24 @@
-# Build Progress
+# Studio Build Progress
 
 ## Installation
 
-Build Progress supports Android Studio `262.*`. Visit the [plugin website](https://evgenysobko.github.io/BuildProgress/) or [download BuildProgress-0.3.1.zip](https://github.com/EvgenySobko/BuildProgress/releases/download/v0.3.1/BuildProgress-0.3.1.zip).
+Studio Build Progress supports Android Studio `262.*`. Visit the [plugin website](https://evgenysobko.github.io/BuildProgress/) or [download StudioBuildProgress-0.3.2.zip](https://github.com/EvgenySobko/BuildProgress/releases/download/v0.3.2/StudioBuildProgress-0.3.2.zip).
 
-Open **Settings → Plugins → ⚙ → Install Plugin from Disk**, select the downloaded ZIP without extracting it, and restart Studio if prompted. You can enable or hide **Build Progress** from the status bar context menu.
+Open **Settings → Plugins → ⚙ → Install Plugin from Disk**, select the downloaded ZIP without extracting it, and restart Studio if prompted. You can enable or hide **Studio Build Progress** from the status bar context menu.
 
 A single indicator replaces the appearance of Android Studio's built-in background task progress bar while a tracked operation is running. The built-in bar returns when the work finishes or the widget is disabled. If the plugin cannot identify the built-in bar's location, it leaves that bar in place and shows one separate indicator.
 
 Click the indicator's label to open the built-in background task list, where you can cancel tasks. For keyboard access, find **Background Tasks** through **Find Action** or the **Window** menu. Keyboard navigation through the status bar may skip the indicator.
+
+## Screenshots
+
+![Android Studio showing Gradle sync progress in the status bar](docs/images/gradle-sync.png)
+
+Gradle sync progress in the unified indicator.
+
+![Android Studio showing Gradle build progress in the status bar](docs/images/gradle-build.png)
+
+Gradle build progress in the unified indicator.
 
 ## What it shows
 
@@ -24,13 +34,13 @@ During dependency downloads, the indicator shows bytes received and bytes remain
 
 ## Building from source
 
-Version 0.3.1 requires Android Studio `262.*` because it uses internal IDE APIs. The SDK is taken from `/Applications/Android Studio.app`, and the code targets Java 21.
+Version 0.3.2 requires Android Studio `262.*` because it uses internal IDE APIs. The SDK is taken from `/Applications/Android Studio.app`, and the code targets Java 21.
 
 ```bash
 JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew test buildPlugin verifyPluginStructure
 ```
 
-The built archive is `build/distributions/BuildProgress-0.3.1.zip`. Install it the same way as a published release.
+The built archive is `build/distributions/StudioBuildProgress-0.3.2.zip`. Install it the same way as a published release.
 
 For a different Studio installation, add `-PstudioPath="/path/to/Android Studio.app"` and set `JAVA_HOME` to its JBR. To launch a separate test instance of Studio with the same `JAVA_HOME`, run `./gradlew runIde`.
 

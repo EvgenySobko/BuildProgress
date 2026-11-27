@@ -32,7 +32,7 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
     private static final String NATIVE_WRAPPER = "com.intellij.ui.components.panels.NonOpaquePanel";
 
     @Override public String getId() { return BuildProgressService.WIDGET_ID; }
-    @Override public String getDisplayName() { return "Unified Progress"; }
+    @Override public String getDisplayName() { return "Studio Build Progress"; }
     @Override public StatusBarWidget createWidget(Project project) { return new Widget(project); }
     @Override public void disposeWidget(StatusBarWidget widget) { Disposer.dispose(widget); }
 
