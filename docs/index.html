@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Build Progress показывает прогресс сборки, Gradle Sync, Push, проверок коммита и индексации в строке состояния Android Studio.">
+  <meta name="theme-color" content="#10131b">
+  <link rel="canonical" href="https://evgenysobko.github.io/BuildProgress/">
+  <title>Build Progress — плагин для Android Studio</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #10131b;
+      --surface: #191e2a;
+      --line: #323b4b;
+      --text: #f1f4fa;
+      --muted: #b0bacb;
+      --accent: #c4f879;
+      --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background: var(--background);
+      font: 1rem/1.6 "Geist", Inter, system-ui, sans-serif;
+    }
+    p, h1, h2, h3, figure { margin: 0; }
+    a { color: var(--accent); text-underline-offset: .25em; }
+    a:hover { text-decoration-thickness: .13em; }
+    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
+    code { color: var(--text); font: .94em var(--mono); }
+    .container { width: min(100% - 2.5rem, 70rem); margin-inline: auto; }
+    .skip {
+      position: absolute;
+      top: .75rem;
+      left: .75rem;
+      z-index: 1;
+      padding: .45rem .8rem;
+      background: var(--surface);
+      transform: translateY(-180%);
+    }
+    .skip:focus { transform: none; }
+
+    header { border-bottom: 1px solid var(--line); }
+    .header, nav, .wordmark, .actions, footer {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .header { justify-content: space-between; gap: .75rem 2rem; padding-block: 1rem; }
+    nav { gap: .25rem 1.5rem; }
+    nav a { padding-block: .3rem; color: var(--muted); }
+    .wordmark { gap: .72rem; font-weight: 760; }
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 1.8rem;
+      height: 1.8rem;
+      border-radius: .44rem;
+      background: var(--accent);
+    }
+    .mark::before {
+      content: "";
+      width: .87rem;
+      height: .54rem;
+      border: 2px solid var(--background);
+      border-radius: .12rem;
+      background: linear-gradient(90deg, var(--background) 65%, transparent 65%);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      align-items: center;
+      gap: clamp(2rem, 6vw, 5.5rem);
+      padding-block: clamp(3rem, 8vw, 7rem);
+    }
+    .eyebrow { color: var(--accent); font: .86rem/1.4 var(--mono); }
+    h1 { margin-block: .75rem 1rem; font-size: clamp(2.65rem, 6.3vw, 5.5rem); line-height: 1; letter-spacing: -.065em; }
+    .lead { max-width: 32rem; color: var(--muted); font-size: clamp(1.05rem, 2.2vw, 1.25rem); }
+    .actions { gap: .85rem 1.35rem; margin-top: 1.7rem; }
+    .download {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .5rem;
+      min-height: 3rem;
+      padding: .65rem 1.15rem;
+      border-radius: .5rem;
+      background: var(--accent);
+      color: #10170a;
+      text-decoration: none;
+      font-weight: 750;
+    }
+    .download:hover { background: #dcffa6; }
+    .release, .compat, figcaption, footer { font-size: .9rem; }
+    .compat { margin-top: .8rem; color: var(--muted); }
+    .compat code { color: inherit; }
+
+    .preview {
+      min-width: 0;
+      padding: clamp(1rem, 3vw, 2rem);
+      border: 1px solid var(--line);
+      border-radius: 1.25rem;
+      background:
+        radial-gradient(ellipse at top right, #262d46 0, transparent 66%),
+        repeating-linear-gradient(0deg, transparent 0 23px, #30394c 24px, transparent 25px),
+        repeating-linear-gradient(90deg, transparent 0 23px, #30394c 24px, transparent 25px),
+        #1b2130;
+    }
+    .status {
+      padding: clamp(.9rem, 2.5vw, 1.35rem);
+      border: 1px solid #465166;
+      border-radius: .8rem;
+      background: #161b26;
+      box-shadow: 0 .7rem 1.6rem #0c101a90;
+    }
+    .status-head { display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
+    .status-name { font-weight: 700; }
+    .status-number { color: var(--accent); font: clamp(1.6rem, 4vw, 2.5rem)/1 var(--mono); }
+    .track { height: .5rem; margin: .8rem 0 1rem; border-radius: 1rem; background: #3b4657; }
+    .track::before { content: ""; display: block; width: 56%; height: 100%; border-radius: inherit; background: var(--accent); }
+    .status-details { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem .8rem; color: var(--muted); font: .82rem/1.5 var(--mono); }
+    figcaption { margin-top: .8rem; color: var(--text); }
+
+    .section { padding-block: clamp(2.2rem, 5vw, 3.8rem); border-top: 1px solid var(--line); }
+    h2 { margin-bottom: 1.2rem; font-size: clamp(1.7rem, 3.5vw, 2.35rem); line-height: 1.18; letter-spacing: -.035em; }
+    h3 { margin-bottom: .4rem; font-size: 1.08rem; }
+    .features { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem; }
+    .feature { padding: 1.15rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); }
+    .feature p, .install p { color: var(--muted); }
+    .install { max-width: 47rem; }
+    .install ol { padding-left: 1.4rem; margin: 0 0 1rem; }
+    .install li { padding-left: .35rem; margin-bottom: .4rem; }
+    .install li::marker { color: var(--accent); font-weight: 750; }
+    footer { justify-content: space-between; gap: .4rem 1rem; padding-block: 1.25rem; border-top: 1px solid var(--line); color: var(--muted); }
+    @media (max-width: 58rem) {
+      .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 48rem) {
+      .hero { grid-template-columns: minmax(0, 1fr); }
+      .preview { max-width: 34rem; }
+    }
+    @media (max-width: 29rem) {
+      .container { width: min(100% - 1.75rem, 70rem); }
+      .features { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">К содержимому</a>
+  <header>
+    <div class="container header">
+      <span class="wordmark"><span class="mark" aria-hidden="true"></span> Build Progress</span>
+      <nav aria-label="Навигация">
+        <a href="#install">Установка</a>
+        <a href="https://github.com/EvgenySobko/BuildProgress">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <p class="eyebrow">Плагин для Android Studio</p>
+        <h1 id="title">Build Progress</h1>
+        <p class="lead">Сборка, Gradle Sync и операции Git в одной строке состояния. Видно, какой этап идёт и сколько работы осталось, когда Studio, Gradle или Git сообщают объём.</p>
+        <div class="actions">
+          <a class="download" href="https://github.com/EvgenySobko/BuildProgress/releases/download/v0.3.1/BuildProgress-0.3.1.zip"><span aria-hidden="true">↓</span> Скачать ZIP</a>
+          <a class="release" href="https://github.com/EvgenySobko/BuildProgress/releases/tag/v0.3.1">Релиз v0.3.1</a>
+        </div>
+        <p class="compat">Для Android Studio <code>262.*</code></p>
+      </div>
+      <figure class="preview">
+        <div class="status">
+          <div class="status-head">
+            <span class="status-name">Gradle Sync</span>
+            <span class="status-number">56%</span>
+          </div>
+          <div class="track" aria-hidden="true"></div>
+          <div class="status-details">
+            <span>2,36 из 4,20 МБ</span>
+            <span>Осталось 1,84 МБ</span>
+          </div>
+        </div>
+        <figcaption>Пример индикатора при загрузке зависимости</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" aria-labelledby="features-title">
+      <h2 id="features-title">Что показывает индикатор</h2>
+      <div class="features">
+        <div class="feature">
+          <h3>Сборка</h3>
+          <p>Сколько задач Gradle завершилось при Run или Build. Процент уточняется, когда Gradle сообщает новые задачи.</p>
+        </div>
+        <div class="feature">
+          <h3>Gradle Sync</h3>
+          <p>Этап синхронизации, загруженные байты и известный остаток для активных загрузок. Gradle обнаруживает зависимости постепенно.</p>
+        </div>
+        <div class="feature">
+          <h3>Push и Detekt</h3>
+          <p>Проверки перед отправкой, включая Detekt при распознавании его сообщений, и прогресс передачи, когда его сообщает Git.</p>
+        </div>
+        <div class="feature">
+          <h3>Коммит и индексация</h3>
+          <p>Проверки перед коммитом, сканирование и индексация файлов. Процент появляется, когда его сообщает Studio.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="install" aria-labelledby="install-title">
+      <div class="install">
+        <h2 id="install-title">Как установить</h2>
+        <ol>
+          <li>Скачайте ZIP-архив <code>BuildProgress-0.3.1.zip</code>.</li>
+          <li>Откройте <strong>Settings → Plugins</strong> в Android Studio. В меню ⚙ выберите <strong>Install Plugin from Disk</strong> и укажите ZIP.</li>
+          <li>Перезапустите Studio, если она предложит.</li>
+        </ol>
+        <p>Версия 0.3.1 рассчитана на ветку <code>262.*</code>. Номер сборки Studio в этой ветке начинается с <code>AI-262</code>.</p>
+      </div>
+    </section>
+
+  </main>
+  <footer class="container">
+    <span>Build Progress</span>
+    <a href="https://github.com/EvgenySobko/BuildProgress/releases">Все релизы на GitHub</a>
+  </footer>
+</body>
+</html>

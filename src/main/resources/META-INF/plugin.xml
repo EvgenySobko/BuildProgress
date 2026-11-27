@@ -1,0 +1,31 @@
+<idea-plugin>
+    <id>dev.buildprogress</id>
+    <name>Build Progress</name>
+    <vendor>BuildProgress</vendor>
+    <description><![CDATA[
+        Shows Gradle builds and sync, Git Push and Detekt, commit analysis, and indexing in one status bar indicator.
+        During Gradle sync, it reports progress for active downloads when Gradle provides byte counts.
+        It keeps the native background tasks popup and shows percentages when progress can be measured.
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.vcs</depends>
+    <depends>com.intellij.gradle</depends>
+    <depends>Git4Idea</depends>
+
+    <applicationListeners>
+        <listener class="dev.buildprogress.PushProgressService$TaskListener"
+                  topic="com.intellij.openapi.progress.ProgressManagerListener"/>
+    </applicationListeners>
+
+    <extensions defaultExtensionNs="org.jetbrains.plugins.gradle">
+        <executionHelperExtension implementation="dev.buildprogress.BuildProgressExtension"/>
+    </extensions>
+    <extensions defaultExtensionNs="com.intellij">
+        <externalSystemTaskNotificationListener implementation="dev.buildprogress.CommitIndexProgressService$SyncNotifications"/>
+        <statusBarWidgetFactory id="BuildProgress"
+                               implementation="dev.buildprogress.BuildProgressWidgetFactory"/>
+        <consoleInputFilterProvider implementation="dev.buildprogress.PushProgressService$ConsoleProvider"
+                                    order="first"/>
+    </extensions>
+</idea-plugin>

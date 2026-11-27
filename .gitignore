@@ -1,0 +1,8 @@
+.gradle/
+.intellijPlatform/
+build/
+.idea/
+*.iml
+.DS_Store
+local.properties
+graphify-out/
