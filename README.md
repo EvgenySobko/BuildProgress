@@ -1,42 +1,42 @@
 # Build Progress
 
-## Установка
+## Installation
 
-Для Android Studio `262.*`: [страница плагина](https://evgenysobko.github.io/BuildProgress/) · [скачать BuildProgress-0.3.1.zip](https://github.com/EvgenySobko/BuildProgress/releases/download/v0.3.1/BuildProgress-0.3.1.zip).
+Build Progress supports Android Studio `262.*`. Visit the [plugin website](https://evgenysobko.github.io/BuildProgress/) or [download BuildProgress-0.3.1.zip](https://github.com/EvgenySobko/BuildProgress/releases/download/v0.3.1/BuildProgress-0.3.1.zip).
 
-Откройте **Settings → Plugins → ⚙ → Install Plugin from Disk**, выберите скачанный ZIP целиком, без распаковки, и перезапустите Studio, если она предложит. Включить или скрыть **Build Progress** можно через контекстное меню строки состояния.
+Open **Settings → Plugins → ⚙ → Install Plugin from Disk**, select the downloaded ZIP without extracting it, and restart Studio if prompted. You can enable or hide **Build Progress** from the status bar context menu.
 
-Один индикатор в строке состояния Android Studio, на месте штатной полосы фоновых задач. Он заменяет только её отображение, пока идёт отслеживаемая операция. После завершения работы или отключения виджета возвращается штатная полоса. Если плагин не распознаёт расположение штатной полосы, он оставляет её на месте и показывает один отдельный индикатор.
+A single indicator replaces the appearance of Android Studio's built-in background task progress bar while a tracked operation is running. The built-in bar returns when the work finishes or the widget is disabled. If the plugin cannot identify the built-in bar's location, it leaves that bar in place and shows one separate indicator.
 
-Нажмите на подпись индикатора, чтобы открыть штатный список фоновых задач. С клавиатуры найдите **Background Tasks** через **Find Action** или меню **Window**: переход по элементам строки состояния может пропустить индикатор. Отменить задачу можно в штатном списке.
+Click the indicator's label to open the built-in background task list, where you can cancel tasks. For keyboard access, find **Background Tasks** through **Find Action** or the **Window** menu. Keyboard navigation through the status bar may skip the indicator.
 
-## Что отображается
+## What it shows
 
-- **Commit** — штатные проверки и анализ кода перед **Commit** и **Commit and Push** в стандартном процессе коммита Studio. Процент берётся из модели IDE, когда она его предоставляет.
-- **Push** — проверки из диалога Push, затем Git. Виджет показывает Detekt, если распознаёт сообщение pre-push хука, и приблизительный процент передачи, если его сообщает Git. Плагин не меняет хуки и не отслеживает Git из внешнего терминала. Результат Push остаётся в штатном интерфейсе Git.
-- **Build** — задачи Gradle при обычных **Run** и **Build**. Индикатор показывает завершённые задачи и известное общее число, включая участвующие модули и included builds. Общее число может увеличиться, а процент — снизиться. Установка и запуск приложения в расчёт не входят.
-- **Gradle sync** — обычная фоновая синхронизация проекта. Индикатор показывает текущий этап, когда его сообщает Gradle или Studio. Процент появляется только при наличии счётчиков для этого этапа и может начаться заново на следующем. В остальных случаях полоса движется без процента. Общего процента синхронизации нет.
-- **Indexing** — штатные сканирование файлов и индексация; процент берётся из модели IDE, когда он доступен.
+- **Commit** — built-in checks and code analysis before **Commit** and **Commit and Push** in Studio's standard commit workflow. The percentage comes from the IDE's progress model when available.
+- **Push** — checks from the Push dialog, followed by Git. The widget shows Detekt when it recognizes a pre-push hook message, and an approximate transfer percentage when Git provides one. The plugin does not modify hooks or track Git commands run in an external terminal. Push results remain in the built-in Git interface.
+- **Build** — Gradle tasks during ordinary **Run** and **Build** actions. The indicator shows completed tasks and the known total, including participating modules and included builds. The total may grow and the percentage may decrease. App installation and launch are not included.
+- **Gradle sync** — ordinary background project sync. The indicator shows the current phase when Gradle or Studio reports it. A percentage appears only when counters are available for that phase, and may start over for the next phase. Otherwise, the bar is indeterminate. There is no overall sync percentage.
+- **Indexing** — built-in file scanning and indexing, with a percentage from the IDE's progress model when available.
 
-При одновременной работе приоритет такой: Commit → Push → Build → Gradle sync → Indexing. Остальные активные операции видны в подсказке. Если источник не сообщает объём работы, отображается этап без процента. Проценты описывают работу соответствующего этапа; прогноза времени нет. После завершения отслеживаемой работы возвращается штатный индикатор без сохранения итогового процента.
+When operations run concurrently, the priority is Commit → Push → Build → Gradle sync → Indexing. Other active operations appear in the tooltip. If the source does not report a measurable amount of work, the indicator shows the phase without a percentage. Percentages describe work within the corresponding phase. There is no time estimate. When the tracked work finishes, the built-in indicator returns without retaining a final percentage.
 
-Во время загрузки зависимостей индикатор показывает полученные байты и остаток для текущих загрузок, о которых сообщил Gradle. Процент доступен, когда известен размер каждой такой загрузки. Иначе показывается, у скольких загрузок размер неизвестен, и остаток по известным размерам, если он есть. Gradle обнаруживает транзитивные зависимости по ходу синхронизации, поэтому объём всех будущих загрузок заранее неизвестен. Когда текущие загрузки завершаются, индикатор снова показывает этап синхронизации.
+During dependency downloads, the indicator shows bytes received and bytes remaining for the active downloads reported by Gradle. A percentage is available when every such download has a known size. Otherwise, it shows how many downloads have unknown sizes, plus the remaining bytes for known sizes, if any. Gradle discovers transitive dependencies as sync proceeds, so the total size of all future downloads is not known in advance. Once the active downloads finish, the indicator returns to showing the sync phase.
 
-## Сборка из исходников
+## Building from source
 
-Версия 0.3.1 требует Android Studio ветки `262.*`, поскольку использует внутренние API IDE. SDK берётся из `/Applications/Android Studio.app`, код компилируется для Java 21.
+Version 0.3.1 requires Android Studio `262.*` because it uses internal IDE APIs. The SDK is taken from `/Applications/Android Studio.app`, and the code targets Java 21.
 
 ```bash
 JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew test buildPlugin verifyPluginStructure
 ```
 
-Собранный архив: `build/distributions/BuildProgress-0.3.1.zip`. Установите его так же, как готовый релиз.
+The built archive is `build/distributions/BuildProgress-0.3.1.zip`. Install it the same way as a published release.
 
-Для другой установки Studio добавьте `-PstudioPath="/путь/к/Android Studio.app"` и укажите её JBR в `JAVA_HOME`. Для запуска отдельной тестовой Studio с тем же `JAVA_HOME` используйте `./gradlew runIde`.
+For a different Studio installation, add `-PstudioPath="/path/to/Android Studio.app"` and set `JAVA_HOME` to its JBR. To launch a separate test instance of Studio with the same `JAVA_HOME`, run `./gradlew runIde`.
 
-## Проверено
+## Validation
 
-- На SDK установленной Studio `262.*` прошли сборка, проверка структуры и 15 тестов, включая расчёт прогресса загрузок с известным и неизвестным размером.
-- В изолированной Studio при обычном **Sync Project with Gradle Files** небольшой Android-проект загрузил 4,19 МБ из локального Maven-репозитория. Полученный объём рос, остаток уменьшался; после загрузки индикатор снова показал этап Gradle.
-- В изолированной Studio для 0.3.0 на тестовых данных проверены подмена штатной полосы, открытие списка задач, возврат штатной полосы и проценты из моделей Commit и Indexing. Реальные Commit, индексация проекта и Push в рабочем проекте этой проверкой не покрыты.
-- Ранее события Gradle 9.8.1 проверены на отдельном проекте с 401 модулем основного build и included build: 403/403 задачи при первом заполнении и повторном использовании configuration cache.
+- The build, plugin structure verification, and 15 tests passed against the installed Studio `262.*` SDK, including download progress calculations for known and unknown sizes.
+- In an isolated Studio instance, an ordinary **Sync Project with Gradle Files** downloaded 4.19 MB from a local Maven repository for a small Android project. Received bytes increased and remaining bytes decreased. After the download, the indicator returned to showing the Gradle phase.
+- For 0.3.0, synthetic inputs in an isolated Studio instance verified replacement of the built-in bar, opening the task list, restoring the built-in bar, and percentages from Commit and Indexing models. This did not cover real commits, project indexing, or Push in a working project.
+- Gradle 9.8.1 events were previously verified in a separate project with 401 modules in the main build plus an included build. All 403 tasks were reported both when populating the configuration cache and when reusing it.

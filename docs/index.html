@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Build Progress показывает прогресс сборки, Gradle Sync, Push, проверок коммита и индексации в строке состояния Android Studio.">
+  <meta name="description" content="Track builds, Gradle Sync, Git pushes, commit checks, and indexing in the Android Studio status bar with Build Progress.">
   <meta name="theme-color" content="#10131b">
   <link rel="canonical" href="https://evgenysobko.github.io/BuildProgress/">
-  <title>Build Progress — плагин для Android Studio</title>
+  <title>Build Progress for Android Studio</title>
   <style>
     :root {
       color-scheme: dark;
@@ -150,12 +150,12 @@
   </style>
 </head>
 <body>
-  <a class="skip" href="#main">К содержимому</a>
+  <a class="skip" href="#main">Skip to content</a>
   <header>
     <div class="container header">
       <span class="wordmark"><span class="mark" aria-hidden="true"></span> Build Progress</span>
-      <nav aria-label="Навигация">
-        <a href="#install">Установка</a>
+      <nav aria-label="Main navigation">
+        <a href="#install">Installation</a>
         <a href="https://github.com/EvgenySobko/BuildProgress">GitHub</a>
       </nav>
     </div>
@@ -164,14 +164,14 @@
   <main class="container" id="main" tabindex="-1">
     <section class="hero" aria-labelledby="title">
       <div>
-        <p class="eyebrow">Плагин для Android Studio</p>
+        <p class="eyebrow">Android Studio plugin</p>
         <h1 id="title">Build Progress</h1>
-        <p class="lead">Сборка, Gradle Sync и операции Git в одной строке состояния. Видно, какой этап идёт и сколько работы осталось, когда Studio, Gradle или Git сообщают объём.</p>
+        <p class="lead">Follow builds, Gradle Sync, and Git operations in the status bar. See the current phase and how much work remains when Studio, Gradle, or Git reports progress.</p>
         <div class="actions">
-          <a class="download" href="https://github.com/EvgenySobko/BuildProgress/releases/download/v0.3.1/BuildProgress-0.3.1.zip"><span aria-hidden="true">↓</span> Скачать ZIP</a>
-          <a class="release" href="https://github.com/EvgenySobko/BuildProgress/releases/tag/v0.3.1">Релиз v0.3.1</a>
+          <a class="download" href="https://github.com/EvgenySobko/BuildProgress/releases/download/v0.3.1/BuildProgress-0.3.1.zip"><span aria-hidden="true">↓</span> Download ZIP</a>
+          <a class="release" href="https://github.com/EvgenySobko/BuildProgress/releases/tag/v0.3.1">Release v0.3.1</a>
         </div>
-        <p class="compat">Для Android Studio <code>262.*</code></p>
+        <p class="compat">For Android Studio <code>262.*</code></p>
       </div>
       <figure class="preview">
         <div class="status">
@@ -181,52 +181,52 @@
           </div>
           <div class="track" aria-hidden="true"></div>
           <div class="status-details">
-            <span>2,36 из 4,20 МБ</span>
-            <span>Осталось 1,84 МБ</span>
+            <span>2.36 of 4.20 MB</span>
+            <span>1.84 MB remaining</span>
           </div>
         </div>
-        <figcaption>Пример индикатора при загрузке зависимости</figcaption>
+        <figcaption>Example of the status indicator during a dependency download</figcaption>
       </figure>
     </section>
 
     <section class="section" aria-labelledby="features-title">
-      <h2 id="features-title">Что показывает индикатор</h2>
+      <h2 id="features-title">What the indicator shows</h2>
       <div class="features">
         <div class="feature">
-          <h3>Сборка</h3>
-          <p>Сколько задач Gradle завершилось при Run или Build. Процент уточняется, когда Gradle сообщает новые задачи.</p>
+          <h3>Build</h3>
+          <p>Completed Gradle tasks during Run or Build. The percentage updates as Gradle reports more tasks.</p>
         </div>
         <div class="feature">
           <h3>Gradle Sync</h3>
-          <p>Этап синхронизации, загруженные байты и известный остаток для активных загрузок. Gradle обнаруживает зависимости постепенно.</p>
+          <p>The current sync phase, bytes received, and known bytes remaining for active downloads. Gradle discovers dependencies as sync progresses.</p>
         </div>
         <div class="feature">
-          <h3>Push и Detekt</h3>
-          <p>Проверки перед отправкой, включая Detekt при распознавании его сообщений, и прогресс передачи, когда его сообщает Git.</p>
+          <h3>Push and Detekt</h3>
+          <p>Pre-push checks, including Detekt when its output is recognized, and transfer progress when Git reports it.</p>
         </div>
         <div class="feature">
-          <h3>Коммит и индексация</h3>
-          <p>Проверки перед коммитом, сканирование и индексация файлов. Процент появляется, когда его сообщает Studio.</p>
+          <h3>Commit checks and indexing</h3>
+          <p>Commit checks, file scanning, and indexing. The indicator shows a percentage when Studio provides one.</p>
         </div>
       </div>
     </section>
 
     <section class="section" id="install" aria-labelledby="install-title">
       <div class="install">
-        <h2 id="install-title">Как установить</h2>
+        <h2 id="install-title">How to install</h2>
         <ol>
-          <li>Скачайте ZIP-архив <code>BuildProgress-0.3.1.zip</code>.</li>
-          <li>Откройте <strong>Settings → Plugins</strong> в Android Studio. В меню ⚙ выберите <strong>Install Plugin from Disk</strong> и укажите ZIP.</li>
-          <li>Перезапустите Studio, если она предложит.</li>
+          <li>Download <code>BuildProgress-0.3.1.zip</code>.</li>
+          <li>In Android Studio, open <strong>Settings → Plugins</strong>. Choose <strong>Install Plugin from Disk</strong> from the gear menu and select the ZIP file without extracting it.</li>
+          <li>Restart Android Studio if prompted.</li>
         </ol>
-        <p>Версия 0.3.1 рассчитана на ветку <code>262.*</code>. Номер сборки Studio в этой ветке начинается с <code>AI-262</code>.</p>
+        <p>Version 0.3.1 supports Android Studio builds in the <code>262.*</code> branch. The IDE build number starts with <code>AI-262</code>.</p>
       </div>
     </section>
 
   </main>
   <footer class="container">
     <span>Build Progress</span>
-    <a href="https://github.com/EvgenySobko/BuildProgress/releases">Все релизы на GitHub</a>
+    <a href="https://github.com/EvgenySobko/BuildProgress/releases">All releases on GitHub</a>
   </footer>
 </body>
 </html>
