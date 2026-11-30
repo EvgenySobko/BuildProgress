@@ -13,6 +13,7 @@ import com.intellij.openapi.wm.StatusBar;
 import com.intellij.openapi.wm.WindowManager;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -57,6 +58,12 @@ public final class BuildProgressService implements Disposable {
         }
         refresh();
         return tracker;
+    }
+
+    public List<TaskProgressTracker.Snapshot> activeSnapshots() {
+        synchronized (active) {
+            return active.values().stream().map(TaskProgressTracker::snapshot).toList();
+        }
     }
 
     public TaskProgressTracker.Snapshot snapshot() {

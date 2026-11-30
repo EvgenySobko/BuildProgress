@@ -16,8 +16,10 @@ import com.intellij.openapi.util.Pair;
 import com.intellij.psi.search.GlobalSearchScope;
 import git4idea.push.GitPushListener;
 import git4idea.push.GitPushRepoResult;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -115,17 +117,16 @@ public final class PushProgressService implements Disposable {
 
     record Activity(String label, @Nullable Integer percent) { }
 
-    @Nullable Activity activeProgress() {
+    @NotNull List<Activity> activeProgress() {
         synchronized (invocations) {
-            Invocation newest = null;
-            for (Invocation active : invocations.values()) {
-                if (newest == null || active.sequence > newest.sequence) newest = active;
-            }
-            if (newest == null) return null;
-            if (!newest.push) return new Activity("Push: checking commits", null);
-            if (newest.detekt) return new Activity("Push: Detekt", null);
-            Integer percent = newest.transferProgress();
-            return new Activity(percent == null ? "Push: running Git" : "Push: sending", percent);
+            return invocations.values().stream()
+                    .sorted(Comparator.comparingLong(active -> active.sequence))
+                    .map(active -> {
+                        if (!active.push) return new Activity("Push: checking commits", null);
+                        if (active.detekt) return new Activity("Push: Detekt", null);
+                        Integer percent = active.transferProgress();
+                        return new Activity(percent == null ? "Push: running Git" : "Push: sending", percent);
+                    }).toList();
         }
     }
 

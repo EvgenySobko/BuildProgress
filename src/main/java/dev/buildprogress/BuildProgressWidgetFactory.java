@@ -2,14 +2,20 @@ package dev.buildprogress;
 
 import com.intellij.openapi.project.DumbAware;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.ui.popup.JBPopup;
+import com.intellij.openapi.ui.popup.JBPopupFactory;
+import com.intellij.openapi.ui.popup.PopupShowOptions;
 import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.wm.CustomStatusBarWidget;
 import com.intellij.openapi.wm.StatusBar;
 import com.intellij.openapi.wm.StatusBarWidget;
 import com.intellij.openapi.wm.StatusBarWidgetFactory;
 import com.intellij.openapi.wm.ex.StatusBarEx;
+import com.intellij.ui.components.JBList;
+import com.intellij.ui.components.JBScrollPane;
 import com.intellij.util.ui.JBUI;
 
+import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
@@ -23,8 +29,9 @@ import java.awt.FlowLayout;
 import java.awt.event.HierarchyEvent;
 import java.awt.event.HierarchyListener;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
+import java.util.function.Consumer;
 
 public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory, DumbAware {
     private static final String NATIVE_PANEL =
@@ -83,10 +90,15 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
         return null;
     }
 
+    static String summaryLabel(int tracked, int nativeRunning) {
+        if (tracked > 1) return tracked + " tracked tasks";
+        return tracked == 1 && nativeRunning > 1 ? nativeRunning + " background tasks" : null;
+    }
+
     private static final class Widget implements CustomStatusBarWidget, StatusBarWidget.Multiframe {
         private final Project project;
-        private final Face fallback = new Face(this::toggleProcesses);
-        private final Face inPlace = new Face(this::toggleProcesses);
+        private final Face fallback = new Face(this::openTasks);
+        private final Face inPlace = new Face(this::openTasks);
         private final JPanel host = new JPanel(new BorderLayout());
         private final JPanel stockParking = new JPanel(new BorderLayout());
         private final Timer timer = new Timer(250, ignored -> refresh());
@@ -95,6 +107,9 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
         };
         private StatusBar statusBar;
         private Slot slot;
+        private List<Activity> activities = List.of();
+        private JBPopup taskPopup;
+        private DefaultListModel<String> popupRows;
         private boolean lostSlot;
         private volatile boolean disposed;
 
@@ -121,8 +136,6 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
                 statusBar = bar;
                 lostSlot = false;
                 bar.getComponent().addHierarchyListener(visibility);
-                fallback.setPopupAvailable(bar instanceof StatusBarEx);
-                inPlace.setPopupAvailable(bar instanceof StatusBarEx);
                 updateVisibility();
             });
         }
@@ -133,8 +146,10 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
                 refresh();
             } else {
                 timer.stop();
+                activities = List.of();
+                closePopup();
                 releaseSlot();
-                fallback.showActivity(null, null);
+                fallback.showActivity(null, false, null);
             }
         }
 
@@ -144,42 +159,119 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
                 return;
             }
 
-            var activities = new ArrayList<Activity>(5);
+            var active = new ArrayList<Activity>(5);
             var sources = project.getService(CommitIndexProgressService.class);
             StatusBarEx nativeBar = statusBar instanceof StatusBarEx bar ? bar : null;
-            var commit = sources.commitProgress(nativeBar);
-            if (commit != null) activities.add(new Activity(commit.label(), commit.percent(), false));
+            sources.commitProgress(nativeBar).forEach(commit -> active.add(new Activity(commit.label(), commit.percent(), false)));
             var pushService = project.getServiceIfCreated(PushProgressService.class);
-            var push = pushService == null ? null : pushService.activeProgress();
-            if (push != null) activities.add(new Activity(push.label(), push.percent(), true));
+            if (pushService != null) {
+                pushService.activeProgress().forEach(push -> active.add(new Activity(push.label(), push.percent(), true)));
+            }
 
             var buildService = project.getServiceIfCreated(BuildProgressService.class);
-            var build = buildService == null ? null : buildService.snapshot();
-            if (build != null && build.state() == TaskProgressTracker.State.PREPARING) {
-                activities.add(new Activity("Build: preparing", null, false));
-            } else if (build != null && build.state() == TaskProgressTracker.State.RUNNING) {
-                String label = build.percent() == null ? "Build: " + build.completed() + " tasks completed"
-                        : "Build (" + build.completed() + "/" + build.total() + ")";
-                activities.add(new Activity(label, build.percent(), true));
+            if (buildService != null) {
+                for (var build : buildService.activeSnapshots()) {
+                    if (build.state() == TaskProgressTracker.State.PREPARING) {
+                        active.add(new Activity("Build: preparing", null, false));
+                    } else if (build.state() == TaskProgressTracker.State.RUNNING) {
+                        String label = build.percent() == null ? "Build: " + build.completed() + " tasks completed"
+                                : "Build (" + build.completed() + "/" + build.total() + ")";
+                        active.add(new Activity(label, build.percent(), true));
+                    }
+                }
             }
 
-            if (nativeBar != null) {
-                var sync = sources.syncProgress(nativeBar);
-                if (sync != null) activities.add(new Activity(sync.label(), sync.percent(), false));
-                var index = sources.indexingProgress(nativeBar);
-                if (index != null) activities.add(new Activity(index.label(), index.percent(), false));
-            }
+            sources.syncProgress(nativeBar).forEach(sync -> active.add(new Activity(sync.label(), sync.percent(), false)));
+            sources.indexingProgress(nativeBar).forEach(index -> active.add(new Activity(index.label(), index.percent(), false)));
+            activities = active;
+            updatePopup();
 
             if (activities.isEmpty()) {
                 releaseSlot();
-                fallback.showActivity(null, null);
+                fallback.showActivity(null, false, null);
                 return;
             }
-            Activity selected = activities.getFirst();
-            String tooltip = activities.stream().map(Activity::caption).collect(Collectors.joining("; "));
+
+            boolean multipleTracked = activities.size() > 1;
+            int nativeCount = 0;
+            if (!multipleTracked && nativeBar != null) {
+                for (var task : nativeBar.getBackgroundProcessModels()) {
+                    if (task.getSecond().isRunning()) nativeCount++;
+                }
+            }
+            String summary = summaryLabel(activities.size(), nativeCount);
+            boolean showProgress = summary == null;
+            Activity selected = showProgress ? activities.getFirst() : new Activity(summary, null, false);
+            String action = multipleTracked ? "Show tracked tasks" : "Open Background Tasks";
+            String tooltip = showProgress ? selected.caption() + " — " + action : action;
+
             boolean inNativeSlot = claimSlot();
-            inPlace.showActivity(inNativeSlot ? selected : null, tooltip);
-            fallback.showActivity(inNativeSlot ? null : selected, tooltip);
+            inPlace.setPopupAvailable(multipleTracked || nativeBar != null);
+            fallback.setPopupAvailable(multipleTracked || nativeBar != null);
+            inPlace.showActivity(inNativeSlot ? selected : null, showProgress, tooltip);
+            fallback.showActivity(inNativeSlot ? null : selected, showProgress, tooltip);
+        }
+
+        private void openTasks(JButton anchor) {
+            if (disposed || project.isDisposed() || !anchor.isShowing()) return;
+            if (activities.size() < 2) {
+                closePopup();
+                toggleProcesses();
+                return;
+            }
+            if (taskPopup != null && !taskPopup.isDisposed()) {
+                closePopup();
+                return;
+            }
+
+            popupRows = new DefaultListModel<>();
+            activities.forEach(activity -> popupRows.addElement(activity.caption()));
+            var list = new JBList<>(popupRows);
+            list.getAccessibleContext().setAccessibleName("Tracked tasks");
+            var scroll = new JBScrollPane(list);
+            scroll.setPreferredSize(JBUI.size(430, Math.min(activities.size(), 6) * 24));
+            var content = new JPanel(new BorderLayout(0, JBUI.scale(8)));
+            content.setBorder(JBUI.Borders.empty(8));
+            content.add(scroll, BorderLayout.CENTER);
+            if (statusBar instanceof StatusBarEx nativeBar) {
+                var openNative = new JButton("Open Studio Processes");
+                openNative.addActionListener(ignored -> {
+                    closePopup();
+                    nativeBar.setProcessWindowOpen(true);
+                });
+                content.add(openNative, BorderLayout.SOUTH);
+            }
+
+            taskPopup = JBPopupFactory.getInstance().createComponentPopupBuilder(content, list)
+                    .setProject(project)
+                    .setTitle("Tracked tasks")
+                    .setFocusable(true)
+                    .setRequestFocus(true)
+                    .setCancelOnClickOutside(true)
+                    .setCancelKeyEnabled(true)
+                    .createPopup();
+            taskPopup.show(PopupShowOptions.aboveComponent(anchor));
+        }
+
+        private void updatePopup() {
+            if (taskPopup == null) return;
+            if (activities.isEmpty() || taskPopup.isDisposed()) {
+                closePopup();
+                return;
+            }
+            while (popupRows.size() > activities.size()) popupRows.remove(popupRows.size() - 1);
+            for (int i = 0; i < activities.size(); i++) {
+                String caption = activities.get(i).caption();
+                if (i == popupRows.size()) popupRows.addElement(caption);
+                else if (!caption.equals(popupRows.get(i))) popupRows.set(i, caption);
+            }
+        }
+
+        private void closePopup() {
+            JBPopup popup = taskPopup;
+            taskPopup = null;
+            popupRows = null;
+            if (popup != null && !popup.isDisposed()) popup.cancel();
         }
 
         private boolean claimSlot() {
@@ -192,6 +284,7 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
             if (lostSlot || !(statusBar instanceof StatusBarEx)) return false;
             Slot candidate = findSlot(statusBar.getComponent());
             if (candidate == null || !candidate.exchange(candidate.stock, host)) return false;
+            closePopup();
             stockParking.add(candidate.stock, BorderLayout.CENTER);
             slot = candidate;
             return true;
@@ -199,6 +292,7 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
 
         private void releaseSlot() {
             if (slot == null) return;
+            closePopup();
             boolean ownsStock = slot.stock.getParent() == stockParking;
             if (ownsStock) stockParking.remove(slot.stock);
             if (!ownsStock || !slot.exchange(host, slot.stock)) {
@@ -214,7 +308,7 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
                 lostSlot = true;
             }
             slot = null;
-            inPlace.showActivity(null, null);
+            inPlace.showActivity(null, false, null);
         }
 
         private void toggleProcesses() {
@@ -225,7 +319,10 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
 
         private void detach() {
             timer.stop();
+            activities = List.of();
+            closePopup();
             releaseSlot();
+            fallback.showActivity(null, false, null);
             if (statusBar != null) statusBar.getComponent().removeHierarchyListener(visibility);
             statusBar = null;
         }
@@ -244,13 +341,13 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
         private Activity current;
         private String tooltip;
 
-        Face(Runnable openProcesses) {
+        Face(Consumer<JButton> openTasks) {
             super(new FlowLayout(FlowLayout.LEADING, JBUI.scale(6), 0));
             setOpaque(false);
             setVisible(false);
             label.setContentAreaFilled(false);
             label.setBorder(JBUI.Borders.empty(0, 2));
-            label.addActionListener(ignored -> openProcesses.run());
+            label.addActionListener(ignored -> openTasks.accept(label));
             bar.setPreferredSize(JBUI.size(80, 8));
             add(label);
             add(bar);
@@ -260,7 +357,7 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
             label.setEnabled(available);
         }
 
-        void showActivity(Activity activity, String details) {
+        void showActivity(Activity activity, boolean showProgress, String details) {
             if (activity == null) {
                 if (current != null) {
                     bar.setIndeterminate(false);
@@ -269,18 +366,19 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
                 }
                 return;
             }
-            if (!activity.equals(current)) {
+            if (!activity.equals(current) || bar.isVisible() != showProgress) {
                 current = activity;
                 label.setText(activity.caption());
                 bar.getAccessibleContext().setAccessibleName(activity.label());
-                bar.setIndeterminate(activity.percent() == null);
+                bar.setIndeterminate(showProgress && activity.percent() == null);
                 bar.setValue(activity.percent() == null ? 0 : activity.percent());
+                bar.setVisible(showProgress);
                 setVisible(true);
             }
             if (!Objects.equals(tooltip, details)) {
                 tooltip = details;
-                label.setToolTipText(details + " — Open Background Tasks");
-                bar.setToolTipText(details);
+                label.setToolTipText(details);
+                bar.setToolTipText(activity.caption());
             }
         }
     }

@@ -33,6 +33,7 @@ import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -51,7 +52,7 @@ public final class CommitIndexProgressService implements Disposable {
     private static final Activity SYNC = new Activity("Gradle sync", null);
     private static final Activity SYNC_DOWNLOAD = new Activity("Gradle sync: Downloading dependencies", null);
     private final Project project;
-    private final Map<ExternalSystemTaskId, SyncState> syncs = new HashMap<>();
+    private final Map<ExternalSystemTaskId, SyncState> syncs = new LinkedHashMap<>();
     private final SyncLabels syncLabels = SyncLabels.load();
     private final IndexLabels indexLabels = IndexLabels.load();
     private final String commitChecksTitle = new CommitChecksTaskInfo().getTitle();
@@ -126,17 +127,20 @@ public final class CommitIndexProgressService implements Disposable {
         return !disposed && checking != null ? COMMIT : null;
     }
 
-    Activity commitProgress(StatusBarEx statusBar) {
-        if (disposed || statusBar == null || statusBar.getProject() != project) return commitProgress();
-        ProgressModel matched = null;
-        for (var task : statusBar.getBackgroundProcessModels()) {
-            ProgressModel progress = task.getSecond();
-            // Studio's legacy-to-coroutine bridge preserves the title, not the original TaskInfo.
-            if (!progress.isRunning() || !commitChecksTitle.equals(task.getFirst().getTitle())) continue;
-            if (matched != null) return COMMIT;
-            matched = progress;
+    List<Activity> commitProgress(StatusBarEx statusBar) {
+        if (disposed || statusBar != null && statusBar.getProject() != project) return List.of();
+        List<Activity> activities = new ArrayList<>();
+        if (statusBar != null) {
+            for (var task : statusBar.getBackgroundProcessModels()) {
+                ProgressModel progress = task.getSecond();
+                // Studio's legacy-to-coroutine bridge preserves the title, not the original TaskInfo.
+                if (progress.isRunning() && commitChecksTitle.equals(task.getFirst().getTitle())) {
+                    activities.add(new Activity(COMMIT.label(), percent(progress)));
+                }
+            }
         }
-        return matched == null ? commitProgress() : new Activity(COMMIT.label(), percent(matched));
+        if (activities.isEmpty() && checking != null) activities.add(COMMIT);
+        return List.copyOf(activities);
     }
 
     public static final class SyncNotifications implements ExternalSystemTaskNotificationListener {
@@ -212,30 +216,27 @@ public final class CommitIndexProgressService implements Disposable {
         }
     }
 
-    Activity syncProgress(StatusBarEx statusBar) {
-        if (disposed) return null;
-        Activity activeSync = observedSyncProgress();
-        if (activeSync != null) return activeSync;
-        if (statusBar == null || statusBar.getProject() != project) return null;
-        ProgressModel matched = null;
+    List<Activity> syncProgress(StatusBarEx statusBar) {
+        if (disposed || statusBar != null && statusBar.getProject() != project) return List.of();
+        List<Activity> activities = observedSyncProgress();
+        if (!activities.isEmpty() || statusBar == null) return activities;
+        activities = new ArrayList<>();
         for (var task : statusBar.getBackgroundProcessModels()) {
             ProgressModel progress = task.getSecond();
             if (!progress.isRunning() || !syncLabels.nativeTitle().matcher(task.getFirst().getTitle()).matches()) continue;
-            if (matched != null) return SYNC;
-            matched = progress;
+            activities.add(new Activity(SYNC.label(), percent(progress)));
         }
-        return matched == null ? null : new Activity(SYNC.label(), percent(matched));
+        return List.copyOf(activities);
     }
 
-    private Activity observedSyncProgress() {
-        List<Download> downloads = new ArrayList<>();
-        Activity phase;
+    private List<Activity> observedSyncProgress() {
+        List<Activity> activities = new ArrayList<>();
         synchronized (syncs) {
-            if (syncs.isEmpty()) return null;
-            syncs.values().forEach(sync -> downloads.addAll(sync.downloads.values()));
-            phase = syncs.size() == 1 ? syncs.values().iterator().next().phase : SYNC;
+            for (SyncState sync : syncs.values()) {
+                activities.add(sync.downloads.isEmpty() ? sync.phase : downloadProgress(sync.downloads.values()));
+            }
         }
-        return downloads.isEmpty() ? phase : downloadProgress(downloads);
+        return List.copyOf(activities);
     }
 
     static Activity downloadProgress(Collection<Download> downloads) {
@@ -323,15 +324,16 @@ public final class CommitIndexProgressService implements Disposable {
         }
     }
 
-    Activity indexingProgress(StatusBarEx statusBar) {
-        if (statusBar == null) return null;
+    List<Activity> indexingProgress(StatusBarEx statusBar) {
+        if (disposed || statusBar == null || statusBar.getProject() != project) return List.of();
+        List<Activity> activities = new ArrayList<>();
         for (var task : statusBar.getBackgroundProcessModels()) {
             ProgressModel progress = task.getSecond();
             if (!progress.isRunning()) continue;
             String label = indexLabels.label(task.getFirst().getTitle(), progress.getText());
-            if (label != null) return new Activity(label, percent(progress));
+            if (label != null) activities.add(new Activity(label, percent(progress)));
         }
-        return null;
+        return List.copyOf(activities);
     }
 
     private static Integer percent(ProgressModel progress) {

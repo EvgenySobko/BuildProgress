@@ -9,9 +9,21 @@ import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 
 import static dev.buildprogress.BuildProgressWidgetFactory.replaceCenter;
+import static dev.buildprogress.BuildProgressWidgetFactory.summaryLabel;
 import static org.junit.Assert.*;
 
 public class BuildProgressWidgetFactoryTest {
+    @Test
+    public void summaryCountsTrackedOperationsBeforeFallingBackToNativeTasks() {
+        assertEquals("2 tracked tasks", summaryLabel(2, 3));
+        assertEquals("2 background tasks", summaryLabel(1, 2));
+        assertNull(summaryLabel(0, 2));
+        assertNull(summaryLabel(1, 1));
+        assertNull(summaryLabel(1, 0));
+        assertNull(summaryLabel(0, 1));
+        assertNull(summaryLabel(0, 0));
+    }
+
     @Test
     public void restoresTheSameNativeComponentToItsCenterSlot() throws Exception {
         SwingUtilities.invokeAndWait(() -> {

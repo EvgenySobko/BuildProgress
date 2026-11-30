@@ -2,13 +2,15 @@
 
 ## Installation
 
-Studio Build Progress supports Android Studio `262.*`. Visit the [plugin website](https://evgenysobko.github.io/BuildProgress/) or [download StudioBuildProgress-0.3.2.zip](https://github.com/EvgenySobko/BuildProgress/releases/download/v0.3.2/StudioBuildProgress-0.3.2.zip).
+Studio Build Progress supports Android Studio `262.*`. Visit the [plugin website](https://evgenysobko.github.io/BuildProgress/) or [download StudioBuildProgress-0.3.3.zip](https://github.com/EvgenySobko/BuildProgress/releases/download/v0.3.3/StudioBuildProgress-0.3.3.zip).
 
 Open **Settings → Plugins → ⚙ → Install Plugin from Disk**, select the downloaded ZIP without extracting it, and restart Studio if prompted. You can enable or hide **Studio Build Progress** from the status bar context menu.
 
 A single indicator replaces the appearance of Android Studio's built-in background task progress bar while a tracked operation is running. The built-in bar returns when the work finishes or the widget is disabled. If the plugin cannot identify the built-in bar's location, it leaves that bar in place and shows one separate indicator.
 
-Click the indicator's label to open the built-in background task list, where you can cancel tasks. For keyboard access, find **Background Tasks** through **Find Action** or the **Window** menu. Keyboard navigation through the status bar may skip the indicator.
+With one tracked task, the indicator shows its current details. Click its label to open the built-in background task list, where you can cancel tasks. When several tracked tasks overlap, the indicator shows **N tracked tasks**. Click it to open a live list of their individual phases and percentages, then use **Open Studio Processes** to reach the built-in list for cancellation. If one tracked task overlaps with several native Studio tasks, the indicator shows the native task count and opens the built-in list directly.
+
+For keyboard access to the built-in list, find **Background Tasks** through **Find Action** or the **Window** menu. Keyboard navigation through the status bar may skip the indicator.
 
 ## Screenshots
 
@@ -28,19 +30,19 @@ Gradle build progress in the unified indicator.
 - **Gradle sync** — ordinary background project sync. The indicator shows the current phase when Gradle or Studio reports it. A percentage appears only when counters are available for that phase, and may start over for the next phase. Otherwise, the bar is indeterminate. There is no overall sync percentage.
 - **Indexing** — built-in file scanning and indexing, with a percentage from the IDE's progress model when available.
 
-When operations run concurrently, the priority is Commit → Push → Build → Gradle sync → Indexing. Other active operations appear in the tooltip. If the source does not report a measurable amount of work, the indicator shows the phase without a percentage. Percentages describe work within the corresponding phase. There is no time estimate. When the tracked work finishes, the built-in indicator returns without retaining a final percentage.
+Concurrent tasks keep their own progress in the live list. There is no combined percentage. If a source does not report a measurable amount of work, its task shows the phase without a percentage. Percentages describe work within the corresponding phase. There is no time estimate. When the tracked work finishes, the built-in indicator returns without retaining a final percentage.
 
 During dependency downloads, the indicator shows bytes received and bytes remaining for the active downloads reported by Gradle. A percentage is available when every such download has a known size. Otherwise, it shows how many downloads have unknown sizes, plus the remaining bytes for known sizes, if any. Gradle discovers transitive dependencies as sync proceeds, so the total size of all future downloads is not known in advance. Once the active downloads finish, the indicator returns to showing the sync phase.
 
 ## Building from source
 
-Version 0.3.2 requires Android Studio `262.*` because it uses internal IDE APIs. The SDK is taken from `/Applications/Android Studio.app`, and the code targets Java 21.
+Version 0.3.3 requires Android Studio `262.*` because it uses internal IDE APIs. The SDK is taken from `/Applications/Android Studio.app`, and the code targets Java 21.
 
 ```bash
 JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew test buildPlugin verifyPluginStructure
 ```
 
-The built archive is `build/distributions/StudioBuildProgress-0.3.2.zip`. Install it the same way as a published release.
+The built archive is `build/distributions/StudioBuildProgress-0.3.3.zip`. Install it the same way as a published release.
 
 For a different Studio installation, add `-PstudioPath="/path/to/Android Studio.app"` and set `JAVA_HOME` to its JBR. To launch a separate test instance of Studio with the same `JAVA_HOME`, run `./gradlew runIde`.
 
