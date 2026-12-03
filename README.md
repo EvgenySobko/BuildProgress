@@ -2,13 +2,13 @@
 
 ## Installation
 
-Studio Build Progress supports Android Studio `262.*`. Visit the [plugin website](https://evgenysobko.github.io/BuildProgress/) or [download StudioBuildProgress-0.3.3.zip](https://github.com/EvgenySobko/BuildProgress/releases/download/v0.3.3/StudioBuildProgress-0.3.3.zip).
+Studio Build Progress supports Android Studio `262.*`. Visit the [plugin website](https://evgenysobko.github.io/BuildProgress/) or [download StudioBuildProgress-0.3.4.zip](https://github.com/EvgenySobko/BuildProgress/releases/download/v0.3.4/StudioBuildProgress-0.3.4.zip).
 
 Open **Settings → Plugins → ⚙ → Install Plugin from Disk**, select the downloaded ZIP without extracting it, and restart Studio if prompted. You can enable or hide **Studio Build Progress** from the status bar context menu.
 
 A single indicator replaces the appearance of Android Studio's built-in background task progress bar while a tracked operation is running. The built-in bar returns when the work finishes or the widget is disabled. If the plugin cannot identify the built-in bar's location, it leaves that bar in place and shows one separate indicator.
 
-With one tracked task, the indicator shows its current details. Click its label to open the built-in background task list, where you can cancel tasks. When several tracked tasks overlap, the indicator shows **N tracked tasks**. Click it to open a live list of their individual phases and percentages, then use **Open Studio Processes** to reach the built-in list for cancellation. If one tracked task overlaps with several native Studio tasks, the indicator shows the native task count and opens the built-in list directly.
+With one tracked task and at most one task in Studio's native list, the indicator shows its current details. Click its label to open the built-in background task list. When several tracked tasks overlap, the indicator shows **N tracked tasks**. If the plugin tracks one task and Studio lists multiple background tasks, it shows **N background tasks**. Click either summary to open tracked task details. Each tracked task has its own live progress bar and percentage when known, or an animated bar when progress is unknown. Use **Open Studio Processes** to open the full native task list and cancel tasks.
 
 For keyboard access to the built-in list, find **Background Tasks** through **Find Action** or the **Window** menu. Keyboard navigation through the status bar may skip the indicator.
 
@@ -36,19 +36,19 @@ During dependency downloads, the indicator shows bytes received and bytes remain
 
 ## Building from source
 
-Version 0.3.3 requires Android Studio `262.*` because it uses internal IDE APIs. The SDK is taken from `/Applications/Android Studio.app`, and the code targets Java 21.
+Version 0.3.4 requires Android Studio `262.*` because it uses internal IDE APIs. The SDK is taken from `/Applications/Android Studio.app`, and the code targets Java 21.
 
 ```bash
 JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew test buildPlugin verifyPluginStructure
 ```
 
-The built archive is `build/distributions/StudioBuildProgress-0.3.3.zip`. Install it the same way as a published release.
+The built archive is `build/distributions/StudioBuildProgress-0.3.4.zip`. Install it the same way as a published release.
 
 For a different Studio installation, add `-PstudioPath="/path/to/Android Studio.app"` and set `JAVA_HOME` to its JBR. To launch a separate test instance of Studio with the same `JAVA_HOME`, run `./gradlew runIde`.
 
 ## Validation
 
-- The build, plugin structure verification, and 15 tests passed against the installed Studio `262.*` SDK, including download progress calculations for known and unknown sizes.
+- The build, plugin structure verification, and 17 tests passed against the installed Studio `262.*` SDK, including download progress calculations for known and unknown sizes.
 - In an isolated Studio instance, an ordinary **Sync Project with Gradle Files** downloaded 4.19 MB from a local Maven repository for a small Android project. Received bytes increased and remaining bytes decreased. After the download, the indicator returned to showing the Gradle phase.
 - For 0.3.0, synthetic inputs in an isolated Studio instance verified replacement of the built-in bar, opening the task list, restoring the built-in bar, and percentages from Commit and Indexing models. This did not cover real commits, project indexing, or Push in a working project.
 - Gradle 9.8.1 events were previously verified in a separate project with 401 modules in the main build plus an included build. All 403 tasks were reported both when populating the configuration cache and when reusing it.

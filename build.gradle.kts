@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "dev.buildprogress"
-version = "0.3.3"
+version = "0.3.4"
 
 val studioPath = providers.gradleProperty("studioPath").orElse("/Applications/Android Studio.app")
 

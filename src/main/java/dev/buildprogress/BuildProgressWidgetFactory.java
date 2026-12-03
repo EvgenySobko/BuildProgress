@@ -11,21 +11,23 @@ import com.intellij.openapi.wm.StatusBar;
 import com.intellij.openapi.wm.StatusBarWidget;
 import com.intellij.openapi.wm.StatusBarWidgetFactory;
 import com.intellij.openapi.wm.ex.StatusBarEx;
-import com.intellij.ui.components.JBList;
 import com.intellij.ui.components.JBScrollPane;
 import com.intellij.util.ui.JBUI;
 
-import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
+import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.GridLayout;
 import java.awt.event.HierarchyEvent;
 import java.awt.event.HierarchyListener;
 import java.util.ArrayList;
@@ -37,6 +39,7 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
     private static final String NATIVE_PANEL =
             "com.intellij.openapi.wm.impl.status.InfoAndProgressPanel$InlineProgressPanel";
     private static final String NATIVE_WRAPPER = "com.intellij.ui.components.panels.NonOpaquePanel";
+    private static final int TASK_POPUP_WIDTH = 430;
 
     @Override public String getId() { return BuildProgressService.WIDGET_ID; }
     @Override public String getDisplayName() { return "Studio Build Progress"; }
@@ -45,7 +48,11 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
 
     private record Activity(String label, Integer percent, boolean estimated) {
         String caption() {
-            return percent == null ? label : label + " · " + (estimated ? "~" : "") + percent + "%";
+            return percent == null ? label : label + " · " + percentText();
+        }
+
+        String percentText() {
+            return percent == null ? "" : (estimated ? "~" : "") + percent + "%";
         }
     }
 
@@ -95,6 +102,12 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
         return tracked == 1 && nativeRunning > 1 ? nativeRunning + " background tasks" : null;
     }
 
+    static void updateProgressBar(JProgressBar bar, Integer percent, boolean showProgress) {
+        bar.setIndeterminate(showProgress && percent == null);
+        bar.setValue(showProgress && percent != null ? percent : 0);
+        bar.setVisible(showProgress);
+    }
+
     private static final class Widget implements CustomStatusBarWidget, StatusBarWidget.Multiframe {
         private final Project project;
         private final Face fallback = new Face(this::openTasks);
@@ -108,8 +121,9 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
         private StatusBar statusBar;
         private Slot slot;
         private List<Activity> activities = List.of();
+        private boolean showTaskPopup;
         private JBPopup taskPopup;
-        private DefaultListModel<String> popupRows;
+        private JPanel popupRows;
         private boolean lostSlot;
         private volatile boolean disposed;
 
@@ -147,6 +161,7 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
             } else {
                 timer.stop();
                 activities = List.of();
+                showTaskPopup = false;
                 closePopup();
                 releaseSlot();
                 fallback.showActivity(null, false, null);
@@ -187,6 +202,7 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
             updatePopup();
 
             if (activities.isEmpty()) {
+                showTaskPopup = false;
                 releaseSlot();
                 fallback.showActivity(null, false, null);
                 return;
@@ -200,40 +216,46 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
                 }
             }
             String summary = summaryLabel(activities.size(), nativeCount);
-            boolean showProgress = summary == null;
-            Activity selected = showProgress ? activities.getFirst() : new Activity(summary, null, false);
-            String action = multipleTracked ? "Show tracked tasks" : "Open Background Tasks";
-            String tooltip = showProgress ? selected.caption() + " — " + action : action;
+            showTaskPopup = summary != null;
+            Activity selected = showTaskPopup ? new Activity(summary, null, false) : activities.getFirst();
+            String tooltip = showTaskPopup ? "Show tracked task progress" : selected.caption() + " — Open Background Tasks";
 
             boolean inNativeSlot = claimSlot();
-            inPlace.setPopupAvailable(multipleTracked || nativeBar != null);
-            fallback.setPopupAvailable(multipleTracked || nativeBar != null);
-            inPlace.showActivity(inNativeSlot ? selected : null, showProgress, tooltip);
-            fallback.showActivity(inNativeSlot ? null : selected, showProgress, tooltip);
+            inPlace.setPopupAvailable(showTaskPopup || nativeBar != null);
+            fallback.setPopupAvailable(showTaskPopup || nativeBar != null);
+            inPlace.showActivity(inNativeSlot ? selected : null, !showTaskPopup, tooltip);
+            fallback.showActivity(inNativeSlot ? null : selected, !showTaskPopup, tooltip);
         }
 
         private void openTasks(JButton anchor) {
             if (disposed || project.isDisposed() || !anchor.isShowing()) return;
-            if (activities.size() < 2) {
-                closePopup();
+            boolean wasOpen = taskPopup != null && !taskPopup.isDisposed();
+            closePopup();
+            if (!showTaskPopup) {
                 toggleProcesses();
                 return;
             }
-            if (taskPopup != null && !taskPopup.isDisposed()) {
-                closePopup();
-                return;
-            }
+            if (wasOpen) return;
 
-            popupRows = new DefaultListModel<>();
-            activities.forEach(activity -> popupRows.addElement(activity.caption()));
-            var list = new JBList<>(popupRows);
-            list.getAccessibleContext().setAccessibleName("Tracked tasks");
-            var scroll = new JBScrollPane(list);
-            scroll.setPreferredSize(JBUI.size(430, Math.min(activities.size(), 6) * 24));
+            StatusBarEx nativeBar = statusBar instanceof StatusBarEx bar ? bar : null;
+            if (nativeBar != null && nativeBar.isProcessWindowOpen()) nativeBar.setProcessWindowOpen(false);
+
+            popupRows = new JPanel(new GridLayout(0, 1));
+            refreshPopupRows();
+            var scrollContent = new JPanel(new BorderLayout());
+            scrollContent.add(popupRows, BorderLayout.NORTH);
+            var scroll = new JBScrollPane(scrollContent, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                    ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+            scroll.setFocusable(true);
+            scroll.getAccessibleContext().setAccessibleName("Tracked task progress");
+            int rowHeight = popupRows.getComponent(0).getPreferredSize().height;
+            int visibleHeight = Math.min(activities.size(), 6) * rowHeight;
+            var insets = scroll.getInsets();
+            scroll.setPreferredSize(new Dimension(JBUI.scale(TASK_POPUP_WIDTH), visibleHeight + insets.top + insets.bottom));
             var content = new JPanel(new BorderLayout(0, JBUI.scale(8)));
             content.setBorder(JBUI.Borders.empty(8));
             content.add(scroll, BorderLayout.CENTER);
-            if (statusBar instanceof StatusBarEx nativeBar) {
+            if (nativeBar != null) {
                 var openNative = new JButton("Open Studio Processes");
                 openNative.addActionListener(ignored -> {
                     closePopup();
@@ -242,7 +264,7 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
                 content.add(openNative, BorderLayout.SOUTH);
             }
 
-            taskPopup = JBPopupFactory.getInstance().createComponentPopupBuilder(content, list)
+            taskPopup = JBPopupFactory.getInstance().createComponentPopupBuilder(content, scroll)
                     .setProject(project)
                     .setTitle("Tracked tasks")
                     .setFocusable(true)
@@ -259,11 +281,19 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
                 closePopup();
                 return;
             }
-            while (popupRows.size() > activities.size()) popupRows.remove(popupRows.size() - 1);
+            refreshPopupRows();
+        }
+
+        private void refreshPopupRows() {
+            int previousCount = popupRows.getComponentCount();
+            for (int i = previousCount - 1; i >= activities.size(); i--) popupRows.remove(i);
             for (int i = 0; i < activities.size(); i++) {
-                String caption = activities.get(i).caption();
-                if (i == popupRows.size()) popupRows.addElement(caption);
-                else if (!caption.equals(popupRows.get(i))) popupRows.set(i, caption);
+                if (i >= previousCount) popupRows.add(new TaskRow());
+                ((TaskRow) popupRows.getComponent(i)).update(activities.get(i));
+            }
+            if (previousCount != activities.size()) {
+                popupRows.revalidate();
+                popupRows.repaint();
             }
         }
 
@@ -320,6 +350,7 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
         private void detach() {
             timer.stop();
             activities = List.of();
+            showTaskPopup = false;
             closePopup();
             releaseSlot();
             fallback.showActivity(null, false, null);
@@ -332,6 +363,43 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
             disposed = true;
             if (SwingUtilities.isEventDispatchThread()) detach();
             else SwingUtilities.invokeLater(this::detach);
+        }
+    }
+
+    private static final class TaskRow extends JPanel {
+        private final JLabel label = new JLabel();
+        private final JLabel percent = new JLabel();
+        private final JProgressBar bar = new JProgressBar(0, 100);
+        private Activity current;
+
+        TaskRow() {
+            super(new BorderLayout(0, JBUI.scale(4)));
+            setBorder(JBUI.Borders.empty(6, 6, 8, 6));
+            bar.setPreferredSize(JBUI.size(180, 8));
+            var header = new JPanel(new BorderLayout(JBUI.scale(8), 0));
+            header.add(label, BorderLayout.CENTER);
+            header.add(percent, BorderLayout.LINE_END);
+            add(header, BorderLayout.NORTH);
+            add(bar, BorderLayout.CENTER);
+        }
+
+        @Override public Dimension getPreferredSize() {
+            Dimension size = super.getPreferredSize();
+            size.width = Math.min(size.width, JBUI.scale(TASK_POPUP_WIDTH - 24));
+            return size;
+        }
+
+        void update(Activity activity) {
+            if (activity.equals(current)) return;
+            current = activity;
+            String caption = activity.caption();
+            label.setText(activity.label());
+            label.setToolTipText(caption);
+            label.getAccessibleContext().setAccessibleName(caption);
+            percent.setText(activity.percentText());
+            percent.setVisible(activity.percent() != null);
+            bar.getAccessibleContext().setAccessibleName(activity.label());
+            updateProgressBar(bar, activity.percent(), true);
         }
     }
 
@@ -360,7 +428,7 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
         void showActivity(Activity activity, boolean showProgress, String details) {
             if (activity == null) {
                 if (current != null) {
-                    bar.setIndeterminate(false);
+                    updateProgressBar(bar, null, false);
                     setVisible(false);
                     current = null;
                 }
@@ -370,9 +438,7 @@ public final class BuildProgressWidgetFactory implements StatusBarWidgetFactory,
                 current = activity;
                 label.setText(activity.caption());
                 bar.getAccessibleContext().setAccessibleName(activity.label());
-                bar.setIndeterminate(showProgress && activity.percent() == null);
-                bar.setValue(activity.percent() == null ? 0 : activity.percent());
-                bar.setVisible(showProgress);
+                updateProgressBar(bar, activity.percent(), showProgress);
                 setVisible(true);
             }
             if (!Objects.equals(tooltip, details)) {

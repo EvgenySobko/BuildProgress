@@ -4,15 +4,42 @@ import org.junit.Test;
 
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JProgressBar;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 
 import static dev.buildprogress.BuildProgressWidgetFactory.replaceCenter;
 import static dev.buildprogress.BuildProgressWidgetFactory.summaryLabel;
+import static dev.buildprogress.BuildProgressWidgetFactory.updateProgressBar;
 import static org.junit.Assert.*;
 
 public class BuildProgressWidgetFactoryTest {
+    @Test
+    public void progressBarUsesReportedValuesAndAnimatesOnlyVisibleUnknownProgress() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            var bar = new JProgressBar(0, 100);
+
+            updateProgressBar(bar, 37, true);
+            assertTrue(bar.isVisible());
+            assertFalse(bar.isIndeterminate());
+            assertEquals(37, bar.getValue());
+
+            updateProgressBar(bar, null, true);
+            assertTrue(bar.isVisible());
+            assertTrue(bar.isIndeterminate());
+
+            updateProgressBar(bar, 0, true);
+            assertFalse(bar.isIndeterminate());
+            assertEquals(0, bar.getValue());
+
+            updateProgressBar(bar, null, true);
+            updateProgressBar(bar, null, false);
+            assertFalse(bar.isVisible());
+            assertFalse(bar.isIndeterminate());
+        });
+    }
+
     @Test
     public void summaryCountsTrackedOperationsBeforeFallingBackToNativeTasks() {
         assertEquals("2 tracked tasks", summaryLabel(2, 3));
